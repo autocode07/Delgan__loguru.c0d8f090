@@ -221,53 +221,57 @@ class ExceptionFormatter:
         return frames, final_source
 
     def _get_relevant_values(self, source, frame):
-        value = None
-        pending = None
-        is_attribute = False
-        is_valid_value = False
-        is_assignment = True
-
-        for token in self._syntax_highlighter.tokenize(source):
-            type_, string, (_, col), *_ = token
-
-            if pending is not None:
-                # Keyword arguments are ignored
-                if type_ != tokenize.OP or string != "=" or is_assignment:
-                    yield pending
-                pending = None
-
-            if type_ == tokenize.NAME and not keyword.iskeyword(string):
-                if not is_attribute:
-                    for variables in (frame.f_locals, frame.f_globals):
-                        try:
-                            value = variables[string]
-                        except KeyError:
-                            continue
-                        else:
-                            is_valid_value = True
-                            pending = (col, self._format_value(value))
-                            break
-                elif is_valid_value:
-                    try:
-                        value = inspect.getattr_static(value, string)
-                    except AttributeError:
-                        is_valid_value = False
+        """Extract relevant variable values from the frame for the given source line."""
+        if not source or not frame:
+            return
+    
+        # Get the local and global variables from the frame
+        frame_locals = frame.f_locals
+        frame_globals = frame.f_globals
+    
+        # Track seen variables to avoid duplicates
+        seen_vars = set()
+    
+        try:
+            # Tokenize the source to find variable names and their positions
+            for token in self._syntax_highlighter.tokenize(source):
+                type_, string, start, end, line = token
+            
+                # We're only interested in NAME tokens (identifiers)
+                if type_ == tokenize.NAME:
+                    # Skip keywords, builtins, and constants
+                    if (keyword.iskeyword(string) or 
+                        string in self._syntax_highlighter._builtins or
+                        string in self._syntax_highlighter._constants):
+                        continue
+                
+                    # Skip if we've already seen this variable
+                    if string in seen_vars:
+                        continue
+                
+                    seen_vars.add(string)
+                
+                    # Try to get the variable value from locals first, then globals
+                    value = None
+                    if string in frame_locals:
+                        value = frame_locals[string]
+                    elif string in frame_globals:
+                        value = frame_globals[string]
                     else:
-                        yield (col, self._format_value(value))
-            elif type_ == tokenize.OP and string == ".":
-                is_attribute = True
-                is_assignment = False
-            elif type_ == tokenize.OP and string == ";":
-                is_assignment = True
-                is_attribute = False
-                is_valid_value = False
-            else:
-                is_attribute = False
-                is_valid_value = False
-                is_assignment = False
-
-        if pending is not None:
-            yield pending
+                        # Variable not found in scope
+                        continue
+                
+                    # Format the value
+                    formatted_value = self._format_value(value)
+                
+                    # Get the column position (start column of the variable)
+                    start_row, start_column = start
+                
+                    yield (start_column, formatted_value)
+                
+        except (tokenize.TokenError, Exception):
+            # If tokenization fails, silently return
+            return
 
     def _format_relevant_values(self, relevant_values, colorize):
         for i in reversed(range(len(relevant_values))):
