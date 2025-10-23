@@ -1661,7 +1661,7 @@ class Logger:
         if handlers is not None:
             self.remove()
         else:
-            handlers = []
+            pass
 
         if levels is not None:
             for params in levels:
