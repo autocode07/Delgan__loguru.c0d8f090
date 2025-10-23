@@ -287,7 +287,7 @@ class ExceptionFormatter:
                 if n == 0:
                     arrows = pre_line + self._cap_char + " "
                 else:
-                    arrows = pre_line + " " * (len(self._cap_char) + 1)
+                    arrows = pre_line + " " * (len(self._cap_char) + 2)
 
                 if colorize:
                     arrows = self._theme["arrows"].format(arrows)
