@@ -365,9 +365,9 @@ class ExceptionFormatter:
                 if self._colorize:
                     cause = self._theme["cause"].format(cause)
                 if self._diagnose:
-                    yield "\n\n" + cause + "\n\n\n"
-                else:
                     yield "\n" + cause + "\n\n"
+                else:
+                    yield "\n\n" + cause + "\n\n\n"
 
             elif (
                 exc_value.__context__ is not None
@@ -382,9 +382,9 @@ class ExceptionFormatter:
                 if self._colorize:
                     context = self._theme["context"].format(context)
                 if self._diagnose:
-                    yield "\n\n" + context + "\n\n\n"
-                else:
                     yield "\n" + context + "\n\n"
+                else:
+                    yield "\n\n" + context + "\n\n\n"
 
         try:
             tracebacklimit = sys.tracebacklimit
@@ -400,12 +400,12 @@ class ExceptionFormatter:
 
         if self._colorize:
             if ":" in error_message:
+                error_message = self._theme["exception_type"].format(error_message)
+            else:
                 exception_type, exception_value = error_message.split(":", 1)
                 exception_type = self._theme["exception_type"].format(exception_type)
                 exception_value = self._theme["exception_value"].format(exception_value)
                 error_message = exception_type + ":" + exception_value
-            else:
-                error_message = self._theme["exception_type"].format(error_message)
 
         if self._diagnose and frames:
             if issubclass(exc_type, AssertionError) and not str(exc_value) and final_source:
