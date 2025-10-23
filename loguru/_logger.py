@@ -1193,33 +1193,6 @@ class Logger:
 
                 return not reraise
 
-            def __call__(_, function):
-                catcher = Catcher(True)
-
-                if iscoroutinefunction(function):
-
-                    async def catch_wrapper(*args, **kwargs):
-                        with catcher:
-                            return await function(*args, **kwargs)
-                        return default
-
-                elif isgeneratorfunction(function):
-
-                    def catch_wrapper(*args, **kwargs):
-                        with catcher:
-                            return (yield from function(*args, **kwargs))
-                        return default
-
-                else:
-
-                    def catch_wrapper(*args, **kwargs):
-                        with catcher:
-                            return function(*args, **kwargs)
-                        return default
-
-                functools.update_wrapper(catch_wrapper, function)
-                return catch_wrapper
-
         return Catcher(False)
 
     def opt(
